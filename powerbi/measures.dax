@@ -1,0 +1,54 @@
+// Retail Sales BI - core DAX measures
+// Model: fact_sales connected to dim_date, dim_product, dim_region
+// (single-direction relationships from each dimension to the fact table).
+// Create a dedicated measure table in Power BI Desktop and paste these in,
+// one measure at a time. All measures read from the fact_sales columns
+// built by src/etl.py.
+
+Total Revenue =
+SUM ( fact_sales[revenue] )
+
+Total Profit =
+SUM ( fact_sales[profit] )
+
+Total Units =
+SUM ( fact_sales[units] )
+
+Order Lines =
+COUNTROWS ( fact_sales )
+
+Average Order Value =
+DIVIDE ( [Total Revenue], [Order Lines] )
+
+Profit Margin % =
+DIVIDE ( [Total Profit], [Total Revenue] )
+
+// Same month last year. Needs dim_date marked as the date table
+// (or a relationship on dim_date[date]) for the time-intelligence
+// functions to behave.
+Revenue PY =
+CALCULATE (
+    [Total Revenue],
+    SAMEPERIODLASTYEAR ( dim_date[date] )
+)
+
+YoY Revenue Growth % =
+DIVIDE ( [Total Revenue] - [Revenue PY], [Revenue PY] )
+
+// Cumulative revenue across the months in the current filter context,
+// e.g. month on the axis of a line chart.
+Running Total Revenue =
+CALCULATE (
+    [Total Revenue],
+    FILTER (
+        ALLSELECTED ( dim_date ),
+        dim_date[date] <= MAX ( dim_date[date] )
+    )
+)
+
+// Revenue share of the selected total, e.g. a region's share of all regions.
+Revenue Share % =
+DIVIDE (
+    [Total Revenue],
+    CALCULATE ( [Total Revenue], ALLSELECTED ( dim_region ) )
+)
